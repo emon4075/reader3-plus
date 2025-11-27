@@ -7,132 +7,405 @@
     <!-- Markdown parser -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <style>
+        :root {
+            --bg-color: #fff;
+            --text-color: #212529;
+            --sidebar-bg: #f8f9fa;
+            --sidebar-border: #e9ecef;
+            --nav-header-color: #495057;
+            --link-color: #3498db;
+            --toc-link-color: #495057;
+            --toc-active-color: #d63384;
+            --content-heading-color: #333;
+            --popup-bg: white;
+            --popup-text: #333;
+            --code-bg: #f4f4f4;
+            --border-color: #dee2e6;
+            --highlight-bg: rgba(255, 235, 59, 0.4);
+        }
+
+        body.dark-mode {
+            --bg-color: #1a1a2e;
+            --text-color: #e0e0e0;
+            --sidebar-bg: #16213e;
+            --sidebar-border: #0f3460;
+            --nav-header-color: #a0a0a0;
+            --link-color: #64b5f6;
+            --toc-link-color: #b0b0b0;
+            --toc-active-color: #ff6b9d;
+            --content-heading-color: #e0e0e0;
+            --popup-bg: #1a1a2e;
+            --popup-text: #e0e0e0;
+            --code-bg: #0f3460;
+            --border-color: #0f3460;
+            --highlight-bg: rgba(255, 235, 59, 0.3);
+        }
+
         /* Layout */
-        body { margin: 0; padding: 0; display: flex; height: 100vh; overflow: hidden; font-family: "Georgia", serif; background: #fff; }
+        body { margin: 0; padding: 0; display: flex; height: 100vh; overflow: hidden; font-family: "Georgia", serif; background: var(--bg-color); color: var(--text-color); transition: background 0.3s, color 0.3s; }
 
         /* Sidebar */
-        #sidebar { width: 300px; background: #f8f9fa; border-right: 1px solid #e9ecef; overflow-y: auto; padding: 20px; flex-shrink: 0; }
-        .nav-header { font-family: -apple-system, sans-serif; font-weight: bold; color: #495057; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #dee2e6; }
-        .nav-home { display: block; margin-bottom: 20px; color: #3498db; text-decoration: none; font-family: -apple-system, sans-serif; font-size: 0.9em; }
+        #sidebar { width: 300px; background: var(--sidebar-bg); border-right: 1px solid var(--sidebar-border); overflow-y: auto; padding: 20px; flex-shrink: 0; transition: background 0.3s, border 0.3s; }
+        .nav-header { font-family: -apple-system, sans-serif; font-weight: bold; color: var(--nav-header-color); margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .nav-home { display: block; margin-bottom: 20px; color: var(--link-color); text-decoration: none; font-family: -apple-system, sans-serif; font-size: 0.9em; }
 
         /* TOC Tree */
         ul.toc-list { list-style: none; padding-left: 0; margin: 0; }
-        ul.toc-list ul { padding-left: 20px; } /* Indent children */
+        ul.toc-list ul { padding-left: 20px; }
         li.toc-item { margin-bottom: 8px; }
-        a.toc-link { text-decoration: none; color: #495057; font-size: 0.95em; display: block; padding: 4px 0; line-height: 1.4; }
-        a.toc-link:hover { color: #000; text-decoration: underline; }
-        a.toc-link.active { color: #d63384; font-weight: bold; }
+        a.toc-link { text-decoration: none; color: var(--toc-link-color); font-size: 0.95em; display: block; padding: 4px 0; line-height: 1.4; }
+        a.toc-link:hover { color: var(--text-color); text-decoration: underline; }
+        a.toc-link.active { color: var(--toc-active-color); font-weight: bold; }
 
         /* Main Content */
-        #main { flex-grow: 1; overflow-y: auto; position: relative; scroll-behavior: smooth; }
-        .content-container { max-width: 700px; margin: 0 auto; padding: 60px 40px; line-height: 1.8; font-size: 1.15em; color: #212529; }
+        #main { flex-grow: 1; overflow-y: auto; position: relative; scroll-behavior: smooth; background: var(--bg-color); }
+        .content-container { max-width: 700px; margin: 0 auto; padding: 60px 40px; line-height: 1.8; font-size: 1.15em; color: var(--text-color); }
 
-        /* Content Styling (Basic normalization for the book HTML) */
+        /* Content Styling */
         .book-content img { max-width: 100%; height: auto; display: block; margin: 20px auto; }
-        .book-content h1, .book-content h2, .book-content h3 { font-family: -apple-system, sans-serif; margin-top: 1.5em; color: #333; }
+        .book-content h1, .book-content h2, .book-content h3 { font-family: -apple-system, sans-serif; margin-top: 1.5em; color: var(--content-heading-color); }
         .book-content p { margin-bottom: 1.5em; text-align: justify; }
 
         /* Navigation Footer */
-        .chapter-nav { display: flex; justify-content: space-between; margin-top: 60px; padding-top: 20px; border-top: 1px solid #eee; font-family: -apple-system, sans-serif; }
-        .nav-btn { text-decoration: none; color: #3498db; font-weight: bold; padding: 10px 20px; border: 1px solid #3498db; border-radius: 4px; transition: all 0.2s; }
-        .nav-btn:hover { background: #3498db; color: white; }
+        .chapter-nav { display: flex; justify-content: space-between; margin-top: 60px; padding-top: 20px; border-top: 1px solid var(--border-color); font-family: -apple-system, sans-serif; }
+        .nav-btn { text-decoration: none; color: var(--link-color); font-weight: bold; padding: 10px 20px; border: 1px solid var(--link-color); border-radius: 4px; transition: all 0.2s; background: transparent; cursor: pointer; }
+        .nav-btn:hover { background: var(--link-color); color: white; }
         .nav-btn.disabled { opacity: 0.5; pointer-events: none; border-color: #ccc; color: #ccc; }
 
-        /* Selection Summarize Button */
-        #summarize-btn {
+        /* Selection Action Menu */
+        #selection-menu {
             position: fixed;
             display: none;
-            background: #6610f2;
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-family: -apple-system, sans-serif;
-            font-size: 0.9em;
-            font-weight: bold;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            background: var(--popup-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.3);
             z-index: 1000;
+            font-family: -apple-system, sans-serif;
+            overflow: hidden;
+        }
+        .selection-menu-btn {
+            display: block;
+            width: 100%;
+            padding: 10px 16px;
+            border: none;
+            background: transparent;
+            color: var(--text-color);
+            font-size: 0.9em;
+            cursor: pointer;
+            text-align: left;
             transition: background 0.2s;
         }
-        #summarize-btn:hover { background: #520dc2; }
+        .selection-menu-btn:hover { background: var(--link-color); color: white; }
+        .selection-menu-btn i { margin-right: 8px; }
 
-        /* Summary Popup */
-        #summary-popup {
+        /* Generic Popup */
+        .popup-overlay {
             position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-            padding: 24px;
-            max-width: 500px;
-            width: 90%;
-            max-height: 70vh;
-            overflow-y: auto;
-            z-index: 2000;
-            display: none;
-            font-family: -apple-system, sans-serif;
-        }
-        #summary-popup h3 {
-            margin: 0 0 16px 0;
-            color: #6610f2;
-            font-size: 1.2em;
-        }
-        #summary-popup .summary-content {
-            font-size: 0.95em;
-            line-height: 1.6;
-            color: #333;
-        }
-        #summary-popup .summary-content p { margin: 0 0 1em 0; }
-        #summary-popup .summary-content ul, #summary-popup .summary-content ol { margin: 0 0 1em 1.5em; padding: 0; }
-        #summary-popup .summary-content li { margin-bottom: 0.3em; }
-        #summary-popup .summary-content h1, #summary-popup .summary-content h2, #summary-popup .summary-content h3 { margin: 1em 0 0.5em 0; }
-        #summary-popup .summary-content code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-size: 0.9em; }
-        #summary-popup .summary-content pre { background: #f4f4f4; padding: 12px; border-radius: 6px; overflow-x: auto; }
-        #summary-popup .summary-content blockquote { border-left: 3px solid #6610f2; margin: 0 0 1em 0; padding-left: 1em; color: #555; }
-        #summary-popup .close-btn {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            background: none;
-            border: none;
-            font-size: 1.5em;
-            cursor: pointer;
-            color: #999;
-            padding: 0;
-            line-height: 1;
-        }
-        #summary-popup .close-btn:hover { color: #333; }
-
-        /* Overlay behind popup */
-        #summary-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
             background: rgba(0,0,0,0.5);
             z-index: 1500;
             display: none;
         }
+        .popup {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--popup-bg);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            padding: 24px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            z-index: 2000;
+            display: none;
+            font-family: -apple-system, sans-serif;
+            color: var(--popup-text);
+        }
+        .popup h3 { margin: 0 0 16px 0; color: #6610f2; font-size: 1.2em; }
+        .popup .popup-content { font-size: 0.95em; line-height: 1.6; }
+        .popup .popup-content p { margin: 0 0 1em 0; }
+        .popup .popup-content ul, .popup .popup-content ol { margin: 0 0 1em 1.5em; padding: 0; }
+        .popup .popup-content li { margin-bottom: 0.3em; }
+        .popup .popup-content h1, .popup .popup-content h2, .popup .popup-content h3 { margin: 1em 0 0.5em 0; }
+        .popup .popup-content code { background: var(--code-bg); padding: 2px 6px; border-radius: 3px; font-size: 0.9em; }
+        .popup .popup-content pre { background: var(--code-bg); padding: 12px; border-radius: 6px; overflow-x: auto; }
+        .popup .popup-content blockquote { border-left: 3px solid #6610f2; margin: 0 0 1em 0; padding-left: 1em; color: #777; }
+        .popup .close-btn {
+            position: absolute;
+            top: 12px; right: 12px;
+            background: none; border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: #999;
+            padding: 0; line-height: 1;
+        }
+        .popup .close-btn:hover { color: var(--text-color); }
+
+        /* Ask Question Input */
+        .question-input-area { margin-bottom: 16px; }
+        .question-input-area textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1em;
+            resize: vertical;
+            min-height: 60px;
+            box-sizing: border-box;
+            background: var(--bg-color);
+            color: var(--text-color);
+        }
+        .question-input-area button {
+            margin-top: 10px;
+            padding: 10px 20px;
+            background: #6610f2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .question-input-area button:hover { background: #520dc2; }
+
+        /* Toolbar */
+        #toolbar {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 900;
+            display: flex;
+            gap: 8px;
+            font-family: -apple-system, sans-serif;
+        }
+        .toolbar-btn {
+            padding: 8px 14px;
+            background: var(--sidebar-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+            color: var(--text-color);
+            transition: all 0.2s;
+        }
+        .toolbar-btn:hover { background: var(--link-color); color: white; border-color: var(--link-color); }
+
+        /* Bookmarks Panel */
+        #bookmarks-panel {
+            border-top: 1px solid var(--border-color);
+            margin-top: 20px;
+            padding-top: 15px;
+        }
+        .bookmark-item {
+            padding: 8px;
+            margin-bottom: 8px;
+            background: var(--bg-color);
+            border-radius: 6px;
+            font-size: 0.85em;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .bookmark-item:hover { background: var(--link-color); color: white; }
+        .bookmark-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .bookmark-delete { padding: 2px 6px; font-size: 0.8em; cursor: pointer; opacity: 0.6; }
+        .bookmark-delete:hover { opacity: 1; }
+
+        /* Vocabulary Panel */
+        #vocab-panel {
+            border-top: 1px solid var(--border-color);
+            margin-top: 15px;
+            padding-top: 15px;
+        }
+        .vocab-item {
+            padding: 8px;
+            margin-bottom: 8px;
+            background: var(--bg-color);
+            border-radius: 6px;
+            font-size: 0.85em;
+        }
+        .vocab-word { font-weight: bold; color: var(--link-color); }
+        .vocab-meaning { margin-top: 4px; font-size: 0.9em; opacity: 0.8; }
+        .vocab-delete { float: right; cursor: pointer; opacity: 0.6; }
+        .vocab-delete:hover { opacity: 1; }
+
+        /* Highlights */
+        .user-highlight {
+            background: var(--highlight-bg);
+            cursor: pointer;
+        }
+
+        /* Chapter Tools */
+        #chapter-tools {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .chapter-tool-btn {
+            padding: 8px 16px;
+            background: #6610f2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+            font-family: -apple-system, sans-serif;
+        }
+        .chapter-tool-btn:hover { background: #520dc2; }
+
+        /* Focus Mode */
+        body.focus-mode #sidebar { display: none; }
+        body.focus-mode #toolbar { right: 10px; }
+        body.focus-mode .content-container { max-width: 800px; }
+
+        /* Quiz Answer Toggle */
+        .quiz-answer {
+            background: var(--code-bg);
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin: 10px 0;
+        }
+        .quiz-answer summary {
+            cursor: pointer;
+            font-weight: bold;
+            color: var(--link-color);
+        }
+        .quiz-answer summary:hover { text-decoration: underline; }
+        .quiz-answer p { margin: 8px 0 0 0; }
+
+        /* Interactive Quiz Styles */
+        .quiz-question {
+            margin-bottom: 24px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .quiz-question:last-child { border-bottom: none; }
+        .quiz-question h4 { margin: 0 0 12px 0; color: var(--text-color); }
+        .quiz-option {
+            display: block;
+            padding: 10px 14px;
+            margin: 6px 0;
+            background: var(--code-bg);
+            border: 2px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quiz-option:hover { border-color: var(--link-color); }
+        .quiz-option.selected { border-color: var(--link-color); background: rgba(100, 181, 246, 0.2); }
+        .quiz-option.correct { border-color: #4caf50; background: rgba(76, 175, 80, 0.2); }
+        .quiz-option.incorrect { border-color: #f44336; background: rgba(244, 67, 54, 0.2); }
+        .quiz-option.disabled { pointer-events: none; opacity: 0.8; }
+        .quiz-option .option-icon { margin-left: 8px; }
+        .quiz-feedback {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+        .quiz-feedback.correct { background: rgba(76, 175, 80, 0.2); color: #4caf50; }
+        .quiz-feedback.incorrect { background: rgba(244, 67, 54, 0.2); color: #f44336; }
+        .short-answer-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-color);
+            color: var(--text-color);
+            margin-top: 8px;
+            box-sizing: border-box;
+        }
+        .check-answer-btn {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: #6610f2;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .check-answer-btn:hover { background: #520dc2; }
+        .show-answer-btn {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: var(--code-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .model-answer {
+            margin-top: 10px;
+            padding: 10px;
+            background: var(--code-bg);
+            border-radius: 6px;
+            border-left: 3px solid #6610f2;
+        }
+
+        /* Collapsible Sections in Sidebar */
+        .sidebar-section { margin-top: 15px; }
+        .sidebar-section-header {
+            font-weight: bold;
+            font-size: 0.9em;
+            color: var(--nav-header-color);
+            padding: 8px 0;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .sidebar-section-content { padding-top: 10px; }
 
     </style>
 </head>
 <body>
 
-    <!-- Summarize Button (appears on text selection) -->
-    <button id="summarize-btn">✨ Summarize</button>
+    <!-- Selection Action Menu -->
+    <div id="selection-menu">
+        <button class="selection-menu-btn" onclick="handleAction('summarize')">✨ Summarize</button>
+        <button class="selection-menu-btn" onclick="handleAction('define')">📖 Define/Explain</button>
+        <button class="selection-menu-btn" onclick="handleAction('ask')">❓ Ask Question</button>
+        <button class="selection-menu-btn" onclick="handleAction('bookmark')">🔖 Bookmark</button>
+        <button class="selection-menu-btn" onclick="handleAction('highlight')">🖍️ Highlight</button>
+        <button class="selection-menu-btn" onclick="handleAction('vocab')">📚 Save to Vocabulary</button>
+    </div>
 
-    <!-- Summary Popup Overlay -->
-    <div id="summary-overlay" onclick="closeSummaryPopup()"></div>
+    <!-- Popup Overlay -->
+    <div class="popup-overlay" id="popup-overlay" onclick="closePopup()"></div>
 
-    <!-- Summary Popup -->
-    <div id="summary-popup">
-        <button class="close-btn" onclick="closeSummaryPopup()">&times;</button>
-        <h3>Summary</h3>
-        <div class="summary-content" id="summary-content">Loading...</div>
+    <!-- Generic Popup -->
+    <div class="popup" id="main-popup">
+        <button class="close-btn" onclick="closePopup()">&times;</button>
+        <h3 id="popup-title">Loading...</h3>
+        <div class="popup-content" id="popup-content"></div>
+    </div>
+
+    <!-- Ask Question Popup -->
+    <div class="popup" id="question-popup">
+        <button class="close-btn" onclick="closePopup()">&times;</button>
+        <h3>Ask a Question</h3>
+        <div class="question-input-area">
+            <textarea id="question-input" placeholder="Type your question about the selected text..."></textarea>
+            <button onclick="submitQuestion()">Ask</button>
+        </div>
+        <div class="popup-content" id="question-answer"></div>
+    </div>
+
+    <!-- Quiz Popup -->
+    <div class="popup" id="quiz-popup" style="max-width: 700px;">
+        <button class="close-btn" onclick="closePopup()">&times;</button>
+        <h3>📝 Chapter Quiz</h3>
+        <div class="popup-content" id="quiz-content"></div>
+    </div>
+
+    <!-- Toolbar -->
+    <div id="toolbar">
+        <button class="toolbar-btn" onclick="toggleDarkMode()">🌙 Dark Mode</button>
+        <button class="toolbar-btn" onclick="toggleFocusMode()">🎯 Focus</button>
     </div>
 
     <div id="sidebar">
@@ -144,12 +417,10 @@
             {% for item in items %}
                 <li class="toc-item">
                     {% set is_active = current_chapter.href == item.file_href %}
-
                     <a href="#" onclick="findAndGo('{{ item.file_href }}')"
                        class="toc-link {% if is_active %}active{% endif %}">
                         {{ item.title }}
                     </a>
-
                     {% if item.children %}
                         {{ render_toc(item.children) }}
                     {% endif %}
@@ -159,11 +430,45 @@
         {% endmacro %}
 
         {{ render_toc(book.toc) }}
+
+        <!-- Bookmarks Section -->
+        <div class="sidebar-section">
+            <div class="sidebar-section-header" onclick="toggleSection('bookmarks')">
+                🔖 Bookmarks <span id="bookmarks-toggle">▼</span>
+            </div>
+            <div class="sidebar-section-content" id="bookmarks-panel"></div>
         </div>
+
+        <!-- Vocabulary Section -->
+        <div class="sidebar-section">
+            <div class="sidebar-section-header" onclick="toggleSection('vocab')">
+                📚 Vocabulary <span id="vocab-toggle">▼</span>
+            </div>
+            <div class="sidebar-section-content" id="vocab-panel"></div>
+        </div>
+
+        <!-- Character/Term Tracker -->
+        <div class="sidebar-section">
+            <div class="sidebar-section-header" onclick="toggleSection('tracker')">
+                👤 Characters & Terms <span id="tracker-toggle">▼</span>
+            </div>
+            <div class="sidebar-section-content" id="tracker-panel">
+                <button class="chapter-tool-btn" onclick="extractCharacters()" style="width:100%; margin-bottom:10px;">Extract from Chapter</button>
+                <div id="tracker-content"></div>
+            </div>
+        </div>
+    </div>
 
     <div id="main">
         <div class="content-container">
-            <div class="book-content">
+            <!-- Chapter Tools -->
+            <div id="chapter-tools">
+                <button class="chapter-tool-btn" onclick="summarizeChapter()">📝 Chapter Summary</button>
+                <button class="chapter-tool-btn" onclick="extractKeyPoints()">🎯 Key Points</button>
+                <button class="chapter-tool-btn" onclick="startQuiz()">📋 Quiz Me</button>
+            </div>
+
+            <div class="book-content" id="book-content">
                 {{ current_chapter.content | safe }}
             </div>
 
@@ -188,7 +493,37 @@
     </div>
 
     <script>
-        // Helper to map TOC filenames to Spine Indices
+        // ==================== CONFIGURATION ====================
+        const bookId = "{{ book_id }}";
+        const chapterIndex = {{ chapter_index }};
+        const STORAGE_KEY = `reader3_${bookId}`;
+
+        // Configure marked to allow HTML
+        marked.setOptions({
+            breaks: true,
+            gfm: true
+        });
+
+        // ==================== STATE ====================
+        let selectedText = '';
+        let selectedRange = null;
+        let appState = loadState();
+
+        function loadState() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            return saved ? JSON.parse(saved) : {
+                bookmarks: [],
+                vocabulary: [],
+                characters: [],
+                highlights: {}
+            };
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        }
+
+        // ==================== SPINE MAP ====================
         const spineMap = {
             {% for ch in book.spine %}
             "{{ ch.href }}": {{ ch.order }},
@@ -196,82 +531,136 @@
         };
 
         function findAndGo(filename) {
-            // The TOC usually has specific filenames e.g. "text/part001.html"
-            // Sometimes it has anchors "text/part001.html#header"
             const cleanFile = filename.split('#')[0];
-            const anchor = filename.split('#')[1];
-
             const idx = spineMap[cleanFile];
-
             if (idx !== undefined) {
-                let url = "/read/{{ book_id }}/" + idx;
-                window.location.href = url;
-            } else {
-                console.log("Could not find index for", filename);
+                window.location.href = "/read/{{ book_id }}/" + idx;
             }
         }
 
-        // --- TEXT SELECTION SUMMARIZE FEATURE ---
-        const summarizeBtn = document.getElementById('summarize-btn');
-        const summaryPopup = document.getElementById('summary-popup');
-        const summaryOverlay = document.getElementById('summary-overlay');
-        const summaryContent = document.getElementById('summary-content');
-        const mainContent = document.getElementById('main');
-        let selectedText = '';
+        // ==================== DARK MODE ====================
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+        }
 
-        // Show/hide summarize button on text selection
+        // Load dark mode preference
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.body.classList.add('dark-mode');
+        }
+
+        // ==================== FOCUS MODE ====================
+        function toggleFocusMode() {
+            document.body.classList.toggle('focus-mode');
+        }
+
+        // ==================== SELECTION MENU ====================
+        const selectionMenu = document.getElementById('selection-menu');
+        const mainContent = document.getElementById('main');
+
         document.addEventListener('mouseup', function(e) {
-            // Small delay to let selection finalize
             setTimeout(() => {
                 const selection = window.getSelection();
                 const text = selection.toString().trim();
 
-                if (text.length > 10) {
+                if (text.length > 3 && !selectionMenu.contains(e.target)) {
                     selectedText = text;
-                    
-                    // Position the button near the mouse cursor position
-                    // This works better for large selections
-                    const mainRect = mainContent.getBoundingClientRect();
-                    
-                    // Calculate position relative to viewport, then add scroll offset
-                    let btnTop = e.clientY - 50;
-                    let btnLeft = e.clientX - 50;
-                    
-                    // Keep button within viewport bounds
-                    btnTop = Math.max(10, Math.min(btnTop, window.innerHeight - 50));
-                    btnLeft = Math.max(10, Math.min(btnLeft, window.innerWidth - 120));
-                    
-                    summarizeBtn.style.position = 'fixed';
-                    summarizeBtn.style.top = btnTop + 'px';
-                    summarizeBtn.style.left = btnLeft + 'px';
-                    summarizeBtn.style.display = 'block';
-                } else {
-                    // Don't hide immediately if clicking on the button
-                    if (e.target !== summarizeBtn) {
-                        summarizeBtn.style.display = 'none';
+                    try {
+                        selectedRange = selection.getRangeAt(0).cloneRange();
+                    } catch(err) {
+                        selectedRange = null;
                     }
+
+                    let btnTop = e.clientY + 10;
+                    let btnLeft = e.clientX;
+
+                    btnTop = Math.max(10, Math.min(btnTop, window.innerHeight - 250));
+                    btnLeft = Math.max(10, Math.min(btnLeft, window.innerWidth - 180));
+
+                    selectionMenu.style.top = btnTop + 'px';
+                    selectionMenu.style.left = btnLeft + 'px';
+                    selectionMenu.style.display = 'block';
+                } else if (!selectionMenu.contains(e.target)) {
+                    selectionMenu.style.display = 'none';
                 }
             }, 10);
         });
 
-        // Hide button when clicking elsewhere (but not on the button itself)
         document.addEventListener('mousedown', function(e) {
-            if (e.target !== summarizeBtn && !summaryPopup.contains(e.target)) {
-                summarizeBtn.style.display = 'none';
+            if (!selectionMenu.contains(e.target)) {
+                selectionMenu.style.display = 'none';
             }
         });
 
-        // Summarize button click handler
-        summarizeBtn.addEventListener('click', async function(e) {
-            e.stopPropagation();
-            
+        // ==================== ACTION HANDLERS ====================
+        async function handleAction(action) {
+            selectionMenu.style.display = 'none';
             if (!selectedText) return;
 
-            // Show popup with loading state
-            summaryContent.innerText = "Summarizing...";
-            summaryOverlay.style.display = 'block';
-            summaryPopup.style.display = 'block';
-            summarizeBtn.style.display = 'none';
+            switch(action) {
+                case 'summarize':
+                    await showAIResponse('Summary', 'Please provide a concise summary of the following text. Focus on the key points and main ideas.');
+                    break;
+                case 'define':
+                    await showAIResponse('Definition/Explanation', 'Please explain or define the following text. If it contains specific terms, concepts, or references, explain them in detail. Provide context if relevant.');
+                    break;
+                case 'ask':
+                    showQuestionPopup();
+                    break;
+                case 'bookmark':
+                    addBookmark();
+                    break;
+                case 'highlight':
+                    addHighlight();
+                    break;
+                case 'vocab':
+                    await saveToVocabulary();
+                    break;
+            }
+        }
+
+        // ==================== AI RESPONSE POPUP ====================
+        async function showAIResponse(title, prompt) {
+            const popup = document.getElementById('main-popup');
+            const overlay = document.getElementById('popup-overlay');
+            const popupTitle = document.getElementById('popup-title');
+            const popupContent = document.getElementById('popup-content');
+
+            popupTitle.textContent = title;
+            popupContent.innerHTML = '<p style="opacity:0.6;">Loading...</p>';
+            overlay.style.display = 'block';
+            popup.style.display = 'block';
+
+            try {
+                const res = await fetch('/api/ask_llm', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ text: selectedText, prompt: prompt })
+                });
+                const data = await res.json();
+                popupContent.innerHTML = marked.parse(data.reply);
+            } catch (err) {
+                popupContent.innerHTML = '<p style="color:red;">Error: ' + err + '</p>';
+            }
+        }
+
+        // ==================== QUESTION POPUP ====================
+        function showQuestionPopup() {
+            const popup = document.getElementById('question-popup');
+            const overlay = document.getElementById('popup-overlay');
+            document.getElementById('question-input').value = '';
+            document.getElementById('question-answer').innerHTML = '';
+            overlay.style.display = 'block';
+            popup.style.display = 'block';
+            document.getElementById('question-input').focus();
+        }
+
+        async function submitQuestion() {
+            const question = document.getElementById('question-input').value.trim();
+            if (!question) return;
+
+            const answerDiv = document.getElementById('question-answer');
+            answerDiv.innerHTML = '<p style="opacity:0.6;">Thinking...</p>';
 
             try {
                 const res = await fetch('/api/ask_llm', {
@@ -279,33 +668,362 @@
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ 
                         text: selectedText, 
-                        prompt: "Please provide a concise summary of the following text. Focus on the key points and main ideas." 
+                        prompt: question 
                     })
                 });
-                
                 const data = await res.json();
-                // Render as Markdown
-                summaryContent.innerHTML = marked.parse(data.reply);
+                answerDiv.innerHTML = marked.parse(data.reply);
             } catch (err) {
-                summaryContent.innerText = "Error: " + err;
+                answerDiv.innerHTML = '<p style="color:red;">Error: ' + err + '</p>';
             }
-        });
+        }
 
-        // Close popup function
-        function closeSummaryPopup() {
-            summaryOverlay.style.display = 'none';
-            summaryPopup.style.display = 'none';
-            selectedText = '';
-            // Clear selection
+        // ==================== CLOSE POPUP ====================
+        function closePopup() {
+            document.getElementById('popup-overlay').style.display = 'none';
+            document.getElementById('main-popup').style.display = 'none';
+            document.getElementById('question-popup').style.display = 'none';
+            document.getElementById('quiz-popup').style.display = 'none';
             window.getSelection().removeAllRanges();
         }
 
-        // Close popup on Escape key
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') {
-                closeSummaryPopup();
-            }
+            if (e.key === 'Escape') closePopup();
         });
+
+        // ==================== BOOKMARKS ====================
+        function addBookmark() {
+            const bookmark = {
+                id: Date.now(),
+                text: selectedText.substring(0, 100) + (selectedText.length > 100 ? '...' : ''),
+                chapter: chapterIndex,
+                timestamp: new Date().toISOString()
+            };
+            appState.bookmarks.push(bookmark);
+            saveState();
+            renderBookmarks();
+            alert('Bookmark added!');
+        }
+
+        function renderBookmarks() {
+            const panel = document.getElementById('bookmarks-panel');
+            if (appState.bookmarks.length === 0) {
+                panel.innerHTML = '<p style="font-size:0.85em;opacity:0.6;">No bookmarks yet</p>';
+                return;
+            }
+            panel.innerHTML = appState.bookmarks.map(b => `
+                <div class="bookmark-item" onclick="goToBookmark(${b.chapter})">
+                    <span class="bookmark-text">Ch.${b.chapter + 1}: ${b.text}</span>
+                    <span class="bookmark-delete" onclick="event.stopPropagation();deleteBookmark(${b.id})">✕</span>
+                </div>
+            `).join('');
+        }
+
+        function goToBookmark(chapter) {
+            window.location.href = `/read/${bookId}/${chapter}`;
+        }
+
+        function deleteBookmark(id) {
+            appState.bookmarks = appState.bookmarks.filter(b => b.id !== id);
+            saveState();
+            renderBookmarks();
+        }
+
+        // ==================== HIGHLIGHTS ====================
+        function addHighlight() {
+            if (!selectedRange) return;
+            
+            try {
+                const span = document.createElement('span');
+                span.className = 'user-highlight';
+                span.dataset.highlightId = Date.now();
+                selectedRange.surroundContents(span);
+                
+                // Save highlight info
+                if (!appState.highlights[chapterIndex]) {
+                    appState.highlights[chapterIndex] = [];
+                }
+                appState.highlights[chapterIndex].push({
+                    id: span.dataset.highlightId,
+                    text: selectedText.substring(0, 50)
+                });
+                saveState();
+                
+                window.getSelection().removeAllRanges();
+            } catch(e) {
+                alert('Cannot highlight this selection (may span multiple elements)');
+            }
+        }
+
+        // ==================== VOCABULARY ====================
+        async function saveToVocabulary() {
+            const popup = document.getElementById('main-popup');
+            const overlay = document.getElementById('popup-overlay');
+            const popupTitle = document.getElementById('popup-title');
+            const popupContent = document.getElementById('popup-content');
+
+            popupTitle.textContent = '📚 Saving to Vocabulary';
+            popupContent.innerHTML = '<p style="opacity:0.6;">Getting definition...</p>';
+            overlay.style.display = 'block';
+            popup.style.display = 'block';
+
+            try {
+                const res = await fetch('/api/ask_llm', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ 
+                        text: selectedText, 
+                        prompt: 'Provide a brief, clear definition or explanation of this word/phrase in 1-2 sentences.' 
+                    })
+                });
+                const data = await res.json();
+                
+                const vocabItem = {
+                    id: Date.now(),
+                    word: selectedText,
+                    meaning: data.reply,
+                    chapter: chapterIndex
+                };
+                appState.vocabulary.push(vocabItem);
+                saveState();
+                renderVocabulary();
+                
+                popupContent.innerHTML = `<p><strong>Word:</strong> ${selectedText}</p><p><strong>Meaning:</strong> ${data.reply}</p><p style="color:green;">✓ Added to vocabulary!</p>`;
+            } catch (err) {
+                popupContent.innerHTML = '<p style="color:red;">Error: ' + err + '</p>';
+            }
+        }
+
+        function renderVocabulary() {
+            const panel = document.getElementById('vocab-panel');
+            if (appState.vocabulary.length === 0) {
+                panel.innerHTML = '<p style="font-size:0.85em;opacity:0.6;">No vocabulary saved</p>';
+                return;
+            }
+            panel.innerHTML = appState.vocabulary.slice(-10).reverse().map(v => `
+                <div class="vocab-item">
+                    <span class="vocab-delete" onclick="deleteVocab(${v.id})">✕</span>
+                    <div class="vocab-word">${v.word}</div>
+                    <div class="vocab-meaning">${v.meaning}</div>
+                </div>
+            `).join('');
+        }
+
+        function deleteVocab(id) {
+            appState.vocabulary = appState.vocabulary.filter(v => v.id !== id);
+            saveState();
+            renderVocabulary();
+        }
+
+        // ==================== CHAPTER TOOLS ====================
+        async function summarizeChapter() {
+            const chapterText = document.getElementById('book-content').innerText;
+            selectedText = chapterText;
+            await showAIResponse('Chapter Summary', 'Please provide a comprehensive summary of this chapter. Include the main events, key points, and important details. Structure it clearly with sections if needed.');
+        }
+
+        async function extractKeyPoints() {
+            const chapterText = document.getElementById('book-content').innerText;
+            selectedText = chapterText;
+            await showAIResponse('Key Points', 'Extract and list the key points from this chapter. Format as a bulleted list with clear, concise points. Focus on the most important information.');
+        }
+
+        async function extractCharacters() {
+            const chapterText = document.getElementById('book-content').innerText;
+            const popup = document.getElementById('main-popup');
+            const overlay = document.getElementById('popup-overlay');
+            const popupTitle = document.getElementById('popup-title');
+            const popupContent = document.getElementById('popup-content');
+
+            popupTitle.textContent = '👤 Characters & Terms';
+            popupContent.innerHTML = '<p style="opacity:0.6;">Analyzing chapter...</p>';
+            overlay.style.display = 'block';
+            popup.style.display = 'block';
+
+            try {
+                const res = await fetch('/api/ask_llm', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ 
+                        text: chapterText, 
+                        prompt: 'Identify and list all characters, places, and important terms mentioned in this chapter. For each, provide a brief description based on what is mentioned in the text. Format as:\n\n**Characters:**\n- Name: description\n\n**Places:**\n- Name: description\n\n**Key Terms:**\n- Term: explanation' 
+                    })
+                });
+                const data = await res.json();
+                popupContent.innerHTML = marked.parse(data.reply);
+                
+                // Also update sidebar tracker
+                document.getElementById('tracker-content').innerHTML = marked.parse(data.reply);
+            } catch (err) {
+                popupContent.innerHTML = '<p style="color:red;">Error: ' + err + '</p>';
+            }
+        }
+
+        // ==================== QUIZ MODE ====================
+        async function startQuiz() {
+            const chapterText = document.getElementById('book-content').innerText;
+            const popup = document.getElementById('quiz-popup');
+            const overlay = document.getElementById('popup-overlay');
+            const quizContent = document.getElementById('quiz-content');
+
+            quizContent.innerHTML = '<p style="opacity:0.6;">Generating quiz questions...</p>';
+            overlay.style.display = 'block';
+            popup.style.display = 'block';
+
+            try {
+                const res = await fetch('/api/ask_llm', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ 
+                        text: chapterText, 
+                        prompt: `Create a quiz with 10 multiple choice questions to test comprehension of this chapter. 
+
+Return the quiz in this EXACT JSON format (no markdown, just pure JSON):
+{
+  "questions": [
+    {
+      "question": "Question text here?",
+      "options": ["A) Option 1", "B) Option 2", "C) Option 3", "D) Option 4"],
+      "correct": 0,
+      "explanation": "Brief explanation of why this is correct"
+    }
+  ]
+}
+
+Create exactly 10 MCQ questions. For each question, "correct" is the 0-based index of the correct option (0 for A, 1 for B, 2 for C, 3 for D). Make questions that test understanding of key concepts, events, and details from the chapter.` 
+                    })
+                });
+                const data = await res.json();
+                renderInteractiveQuiz(data.reply, quizContent);
+            } catch (err) {
+                quizContent.innerHTML = '<p style="color:red;">Error: ' + err + '</p>';
+            }
+        }
+
+        function renderInteractiveQuiz(response, container) {
+            try {
+                // Try to parse JSON from the response
+                let jsonStr = response;
+                // Extract JSON if wrapped in markdown code blocks
+                const jsonMatch = response.match(/```(?:json)?\s*([\s\S]*?)```/);
+                if (jsonMatch) {
+                    jsonStr = jsonMatch[1];
+                }
+                // Also try to find raw JSON object
+                const objMatch = response.match(/\{[\s\S]*"questions"[\s\S]*\}/);
+                if (objMatch) {
+                    jsonStr = objMatch[0];
+                }
+                
+                const quiz = JSON.parse(jsonStr);
+                let html = '<div id="quiz-score" style="margin-bottom:16px;font-size:1.1em;"></div>';
+                
+                quiz.questions.forEach((q, qIndex) => {
+                    html += `<div class="quiz-question" data-question="${qIndex}" data-answered="false">`;
+                    html += `<h4>${qIndex + 1}. ${q.question}</h4>`;
+                    
+                    q.options.forEach((opt, optIndex) => {
+                        html += `<div class="quiz-option" data-correct="${q.correct}" data-index="${optIndex}" data-explanation="${encodeURIComponent(q.explanation || '')}" onclick="checkMCQAnswer(this)">${opt}</div>`;
+                    });
+                    html += `<div class="quiz-feedback" style="display:none;"></div>`;
+                    
+                    html += `</div>`;
+                });
+                
+                container.innerHTML = html;
+                updateQuizScore();
+            } catch (e) {
+                // Fallback to markdown display if JSON parsing fails
+                console.log('Quiz JSON parse error:', e);
+                container.innerHTML = '<p style="color:red;">Failed to generate quiz. Please try again.</p>' + marked.parse(response);
+            }
+        }
+
+        let quizScore = { correct: 0, total: 0 };
+
+        function checkMCQAnswer(element) {
+            const questionDiv = element.closest('.quiz-question');
+            
+            // Check if already answered
+            if (questionDiv.dataset.answered === 'true') return;
+            questionDiv.dataset.answered = 'true';
+            
+            const options = questionDiv.querySelectorAll('.quiz-option');
+            const feedback = questionDiv.querySelector('.quiz-feedback');
+            const correctIndex = parseInt(element.dataset.correct);
+            const selectedIndex = parseInt(element.dataset.index);
+            const explanation = decodeURIComponent(element.dataset.explanation);
+            
+            // Disable all options
+            options.forEach(opt => {
+                opt.classList.add('disabled');
+                opt.classList.remove('selected');
+            });
+            
+            // Mark selected
+            element.classList.add('selected');
+            
+            // Update score
+            quizScore.total++;
+            
+            // Check if correct
+            if (selectedIndex === correctIndex) {
+                quizScore.correct++;
+                element.classList.add('correct');
+                element.innerHTML += '<span class="option-icon">✓</span>';
+                feedback.className = 'quiz-feedback correct';
+                feedback.innerHTML = '✓ Correct!' + (explanation ? ' ' + explanation : '');
+            } else {
+                element.classList.add('incorrect');
+                element.innerHTML += '<span class="option-icon">✗</span>';
+                // Highlight the correct answer
+                options[correctIndex].classList.add('correct');
+                options[correctIndex].innerHTML += '<span class="option-icon">✓</span>';
+                feedback.className = 'quiz-feedback incorrect';
+                feedback.innerHTML = '✗ Incorrect. ' + (explanation ? explanation : '');
+            }
+            feedback.style.display = 'block';
+            updateQuizScore();
+        }
+
+        function updateQuizScore() {
+            const scoreDiv = document.getElementById('quiz-score');
+            const totalQuestions = document.querySelectorAll('.quiz-question').length;
+            if (scoreDiv) {
+                if (quizScore.total === 0) {
+                    scoreDiv.innerHTML = `<strong>Score:</strong> Answer the questions below (${totalQuestions} questions)`;
+                } else {
+                    const percentage = Math.round((quizScore.correct / quizScore.total) * 100);
+                    let color = percentage >= 70 ? '#4caf50' : percentage >= 50 ? '#ff9800' : '#f44336';
+                    scoreDiv.innerHTML = `<strong>Score:</strong> <span style="color:${color}">${quizScore.correct}/${quizScore.total}</span> (${percentage}%) - ${totalQuestions - quizScore.total} remaining`;
+                }
+            }
+        }
+
+        function showModelAnswer(button, encodedAnswer) {
+            const answer = decodeURIComponent(encodedAnswer);
+            const modelAnswerDiv = button.nextElementSibling;
+            modelAnswerDiv.innerHTML = '<strong>Model Answer:</strong> ' + answer;
+            modelAnswerDiv.style.display = 'block';
+            button.style.display = 'none';
+        }
+
+        // ==================== SIDEBAR SECTIONS ====================
+        function toggleSection(section) {
+            const panel = document.getElementById(section + '-panel') || document.getElementById(section + '-content');
+            const toggle = document.getElementById(section + '-toggle');
+            if (panel.style.display === 'none') {
+                panel.style.display = 'block';
+                toggle.textContent = '▼';
+            } else {
+                panel.style.display = 'none';
+                toggle.textContent = '►';
+            }
+        }
+
+        // ==================== INITIALIZE ====================
+        renderBookmarks();
+        renderVocabulary();
     </script>
 </body>
 </html>
