@@ -27,7 +27,7 @@ API_KEY = "AIzaSyD9C_9Fdp4lfy6-hbnKZybu7hQaGSsL3zs"
 genai.configure(api_key=API_KEY)
 
 # Initialize the model (using Flash for speed/cost efficiency)
-model = genai.GenerativeModel("gemini-2.0-flash-001")
+model = genai.GenerativeModel("gemini-2.5-pro")
 
 # --- DEFINE THE REQUEST DATA STRUCTURE ---
 class ChatRequest(BaseModel):
