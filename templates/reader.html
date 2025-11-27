@@ -40,44 +40,16 @@
 </head>
 <body>
 
-    <!-- SIDEBAR -->
     <div id="sidebar">
         <a href="/" class="nav-home">← Back to Library</a>
         <div class="nav-header">{{ book.metadata.title }}</div>
 
-        <!-- Recursive Macro for TOC -->
         {% macro render_toc(items) %}
             <ul class="toc-list">
             {% for item in items %}
                 <li class="toc-item">
-                    <!--
-                        Matching Logic:
-                        If the TOC item filename matches the current chapter filename, mark active.
-                        Ideally we match spine indices, but Reader 3 TOC maps to filenames.
-                        We use a simple hash matching logic here.
-                    -->
                     {% set is_active = current_chapter.href == item.file_href %}
 
-                    <!--
-                       We need to find which linear chapter index (0, 1, 2) corresponds
-                       to this TOC entry file.
-                       Since that's hard to calculate in Jinja, we just link to the
-                       file anchor. BUT, to make our linear navigation work, we
-                       rely on the fact that the user is currently reading 'chapter_index'.
-
-                       Ideally, clicking a TOC link should find the 'index' of that file.
-                       For simplicity in this version: We link to the 'href' (filename)
-                       and let JavaScript or Backend handle it?
-
-                       Actually, let's just link to the file. The browser interprets #anchors.
-                       However, our router uses /read/book/INDEX.
-
-                       SIMPLE FIX: We won't link the TOC to the route index in this simple version
-                       unless we build a map. We will visually show structure,
-                       but rely on "Previous/Next" for linear reading.
-
-                       BETTER FIX: Use JavaScript to match filenames.
-                    -->
                     <a href="#" onclick="findAndGo('{{ item.file_href }}')"
                        class="toc-link {% if is_active %}active{% endif %}">
                         {{ item.title }}
@@ -92,9 +64,15 @@
         {% endmacro %}
 
         {{ render_toc(book.toc) }}
-    </div>
 
-    <!-- MAIN CONTENT -->
+        <div style="border-top: 1px solid #ddd; margin-top: 20px; padding-top: 20px;">
+            <h3 style="font-family: -apple-system, sans-serif; color: #495057; font-size: 1.1em; margin-top: 0;">Ask Gemini</h3>
+            <textarea id="ai-prompt" style="width: 100%; height: 80px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-family: sans-serif; box-sizing: border-box;" placeholder="Summarize this section..."></textarea>
+            <button onclick="askAI()" class="nav-btn" style="width: 100%; margin-top: 10px; cursor: pointer; background: #6610f2; border-color: #6610f2; color: white;">Send to Gemini</button>
+            <div id="ai-response" style="margin-top: 15px; font-size: 0.9em; white-space: pre-wrap; color: #333; line-height: 1.5; font-family: sans-serif;"></div>
+        </div>
+        </div>
+
     <div id="main">
         <div class="content-container">
             <div class="book-content">
@@ -123,7 +101,6 @@
 
     <script>
         // Helper to map TOC filenames to Spine Indices
-        // Pass the spine data from python to JS
         const spineMap = {
             {% for ch in book.spine %}
             "{{ ch.href }}": {{ ch.order }},
@@ -133,7 +110,6 @@
         function findAndGo(filename) {
             // The TOC usually has specific filenames e.g. "text/part001.html"
             // Sometimes it has anchors "text/part001.html#header"
-            // We strip the anchor to find the page index
             const cleanFile = filename.split('#')[0];
             const anchor = filename.split('#')[1];
 
@@ -141,12 +117,41 @@
 
             if (idx !== undefined) {
                 let url = "/read/{{ book_id }}/" + idx;
-                // If there was an anchor, we could try to scroll to it,
-                // but simple page loads often lose anchor position without extra JS.
-                // Let's just go to the page.
                 window.location.href = url;
             } else {
                 console.log("Could not find index for", filename);
+            }
+        }
+
+        // --- NEW FUNCTION FOR GEMINI ---
+        async function askAI() {
+            const promptField = document.getElementById('ai-prompt');
+            const responseDiv = document.getElementById('ai-response');
+            const prompt = promptField.value;
+
+            if (!prompt) return;
+            
+            // UI Feedback
+            responseDiv.innerText = "Thinking...";
+            responseDiv.style.opacity = "0.6";
+
+            // Grab the text content of the current chapter from the main view
+            // We use .innerText to get the clean text without HTML tags
+            const chapterText = document.querySelector('.book-content').innerText;
+            
+            try {
+                const res = await fetch('/api/ask_llm', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ text: chapterText, prompt: prompt })
+                });
+                
+                const data = await res.json();
+                responseDiv.innerText = data.reply;
+            } catch (err) {
+                responseDiv.innerText = "Error: " + err;
+            } finally {
+                responseDiv.style.opacity = "1.0";
             }
         }
     </script>

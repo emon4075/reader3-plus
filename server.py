@@ -3,6 +3,11 @@ import pickle
 from functools import lru_cache
 from typing import Optional
 
+# --- NEW IMPORTS FOR GEMINI ---
+import google.generativeai as genai
+from pydantic import BaseModel
+# -----------------------------
+
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -15,6 +20,19 @@ templates = Jinja2Templates(directory="templates")
 
 # Where are the book folders located?
 BOOKS_DIR = "."
+
+# --- CONFIGURE GEMINI ---
+# Replace 'YOUR_API_KEY_HERE' with your actual key
+API_KEY = "AIzaSyD9C_9Fdp4lfy6-hbnKZybu7hQaGSsL3zs" 
+genai.configure(api_key=API_KEY)
+
+# Initialize the model (using Flash for speed/cost efficiency)
+model = genai.GenerativeModel("gemini-2.0-flash-001")
+
+# --- DEFINE THE REQUEST DATA STRUCTURE ---
+class ChatRequest(BaseModel):
+    text: str
+    prompt: str
 
 @lru_cache(maxsize=10)
 def load_book_cached(folder_name: str) -> Optional[Book]:
@@ -33,6 +51,28 @@ def load_book_cached(folder_name: str) -> Optional[Book]:
     except Exception as e:
         print(f"Error loading book {folder_name}: {e}")
         return None
+
+# --- NEW ROUTE FOR AI CHAT ---
+@app.post("/api/ask_llm")
+async def ask_llm(request: ChatRequest):
+    """
+    Receives chapter text and a user prompt, sends it to Gemini, and returns the answer.
+    """
+    try:
+        # Construct a prompt that gives the model context
+        full_prompt = (
+            f"You are a helpful reading assistant. The user is reading a book.\n"
+            f"Here is the text of the current chapter:\n\n{request.text}\n\n"
+            f"User Question: {request.prompt}"
+        )
+        
+        # Generate content
+        response = model.generate_content(full_prompt)
+        
+        return {"reply": response.text}
+    except Exception as e:
+        return {"reply": f"Error contacting Gemini: {str(e)}"}
+# -----------------------------
 
 @app.get("/", response_class=HTMLResponse)
 async def library_view(request: Request):
