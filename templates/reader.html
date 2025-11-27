@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ book.metadata.title }}</title>
+    <!-- Markdown parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <style>
         /* Layout */
         body { margin: 0; padding: 0; display: flex; height: 100vh; overflow: hidden; font-family: "Georgia", serif; background: #fff; }
@@ -36,9 +38,102 @@
         .nav-btn:hover { background: #3498db; color: white; }
         .nav-btn.disabled { opacity: 0.5; pointer-events: none; border-color: #ccc; color: #ccc; }
 
+        /* Selection Summarize Button */
+        #summarize-btn {
+            position: fixed;
+            display: none;
+            background: #6610f2;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: -apple-system, sans-serif;
+            font-size: 0.9em;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 1000;
+            transition: background 0.2s;
+        }
+        #summarize-btn:hover { background: #520dc2; }
+
+        /* Summary Popup */
+        #summary-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 70vh;
+            overflow-y: auto;
+            z-index: 2000;
+            display: none;
+            font-family: -apple-system, sans-serif;
+        }
+        #summary-popup h3 {
+            margin: 0 0 16px 0;
+            color: #6610f2;
+            font-size: 1.2em;
+        }
+        #summary-popup .summary-content {
+            font-size: 0.95em;
+            line-height: 1.6;
+            color: #333;
+        }
+        #summary-popup .summary-content p { margin: 0 0 1em 0; }
+        #summary-popup .summary-content ul, #summary-popup .summary-content ol { margin: 0 0 1em 1.5em; padding: 0; }
+        #summary-popup .summary-content li { margin-bottom: 0.3em; }
+        #summary-popup .summary-content h1, #summary-popup .summary-content h2, #summary-popup .summary-content h3 { margin: 1em 0 0.5em 0; }
+        #summary-popup .summary-content code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-size: 0.9em; }
+        #summary-popup .summary-content pre { background: #f4f4f4; padding: 12px; border-radius: 6px; overflow-x: auto; }
+        #summary-popup .summary-content blockquote { border-left: 3px solid #6610f2; margin: 0 0 1em 0; padding-left: 1em; color: #555; }
+        #summary-popup .close-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: none;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: #999;
+            padding: 0;
+            line-height: 1;
+        }
+        #summary-popup .close-btn:hover { color: #333; }
+
+        /* Overlay behind popup */
+        #summary-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1500;
+            display: none;
+        }
+
     </style>
 </head>
 <body>
+
+    <!-- Summarize Button (appears on text selection) -->
+    <button id="summarize-btn">✨ Summarize</button>
+
+    <!-- Summary Popup Overlay -->
+    <div id="summary-overlay" onclick="closeSummaryPopup()"></div>
+
+    <!-- Summary Popup -->
+    <div id="summary-popup">
+        <button class="close-btn" onclick="closeSummaryPopup()">&times;</button>
+        <h3>Summary</h3>
+        <div class="summary-content" id="summary-content">Loading...</div>
+    </div>
 
     <div id="sidebar">
         <a href="/" class="nav-home">← Back to Library</a>
@@ -64,13 +159,6 @@
         {% endmacro %}
 
         {{ render_toc(book.toc) }}
-
-        <div style="border-top: 1px solid #ddd; margin-top: 20px; padding-top: 20px;">
-            <h3 style="font-family: -apple-system, sans-serif; color: #495057; font-size: 1.1em; margin-top: 0;">Ask Gemini</h3>
-            <textarea id="ai-prompt" style="width: 100%; height: 80px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-family: sans-serif; box-sizing: border-box;" placeholder="Summarize this section..."></textarea>
-            <button onclick="askAI()" class="nav-btn" style="width: 100%; margin-top: 10px; cursor: pointer; background: #6610f2; border-color: #6610f2; color: white;">Send to Gemini</button>
-            <div id="ai-response" style="margin-top: 15px; font-size: 0.9em; white-space: pre-wrap; color: #333; line-height: 1.5; font-family: sans-serif;"></div>
-        </div>
         </div>
 
     <div id="main">
@@ -123,37 +211,101 @@
             }
         }
 
-        // --- NEW FUNCTION FOR GEMINI ---
-        async function askAI() {
-            const promptField = document.getElementById('ai-prompt');
-            const responseDiv = document.getElementById('ai-response');
-            const prompt = promptField.value;
+        // --- TEXT SELECTION SUMMARIZE FEATURE ---
+        const summarizeBtn = document.getElementById('summarize-btn');
+        const summaryPopup = document.getElementById('summary-popup');
+        const summaryOverlay = document.getElementById('summary-overlay');
+        const summaryContent = document.getElementById('summary-content');
+        const mainContent = document.getElementById('main');
+        let selectedText = '';
 
-            if (!prompt) return;
-            
-            // UI Feedback
-            responseDiv.innerText = "Thinking...";
-            responseDiv.style.opacity = "0.6";
+        // Show/hide summarize button on text selection
+        document.addEventListener('mouseup', function(e) {
+            // Small delay to let selection finalize
+            setTimeout(() => {
+                const selection = window.getSelection();
+                const text = selection.toString().trim();
 
-            // Grab the text content of the current chapter from the main view
-            // We use .innerText to get the clean text without HTML tags
-            const chapterText = document.querySelector('.book-content').innerText;
+                if (text.length > 10) {
+                    selectedText = text;
+                    
+                    // Position the button near the mouse cursor position
+                    // This works better for large selections
+                    const mainRect = mainContent.getBoundingClientRect();
+                    
+                    // Calculate position relative to viewport, then add scroll offset
+                    let btnTop = e.clientY - 50;
+                    let btnLeft = e.clientX - 50;
+                    
+                    // Keep button within viewport bounds
+                    btnTop = Math.max(10, Math.min(btnTop, window.innerHeight - 50));
+                    btnLeft = Math.max(10, Math.min(btnLeft, window.innerWidth - 120));
+                    
+                    summarizeBtn.style.position = 'fixed';
+                    summarizeBtn.style.top = btnTop + 'px';
+                    summarizeBtn.style.left = btnLeft + 'px';
+                    summarizeBtn.style.display = 'block';
+                } else {
+                    // Don't hide immediately if clicking on the button
+                    if (e.target !== summarizeBtn) {
+                        summarizeBtn.style.display = 'none';
+                    }
+                }
+            }, 10);
+        });
+
+        // Hide button when clicking elsewhere (but not on the button itself)
+        document.addEventListener('mousedown', function(e) {
+            if (e.target !== summarizeBtn && !summaryPopup.contains(e.target)) {
+                summarizeBtn.style.display = 'none';
+            }
+        });
+
+        // Summarize button click handler
+        summarizeBtn.addEventListener('click', async function(e) {
+            e.stopPropagation();
             
+            if (!selectedText) return;
+
+            // Show popup with loading state
+            summaryContent.innerText = "Summarizing...";
+            summaryOverlay.style.display = 'block';
+            summaryPopup.style.display = 'block';
+            summarizeBtn.style.display = 'none';
+
             try {
                 const res = await fetch('/api/ask_llm', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ text: chapterText, prompt: prompt })
+                    body: JSON.stringify({ 
+                        text: selectedText, 
+                        prompt: "Please provide a concise summary of the following text. Focus on the key points and main ideas." 
+                    })
                 });
                 
                 const data = await res.json();
-                responseDiv.innerText = data.reply;
+                // Render as Markdown
+                summaryContent.innerHTML = marked.parse(data.reply);
             } catch (err) {
-                responseDiv.innerText = "Error: " + err;
-            } finally {
-                responseDiv.style.opacity = "1.0";
+                summaryContent.innerText = "Error: " + err;
             }
+        });
+
+        // Close popup function
+        function closeSummaryPopup() {
+            summaryOverlay.style.display = 'none';
+            summaryPopup.style.display = 'none';
+            selectedText = '';
+            // Clear selection
+            window.getSelection().removeAllRanges();
         }
+
+        // Close popup on Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeSummaryPopup();
+            }
+        });
     </script>
 </body>
 </html>
