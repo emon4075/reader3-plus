@@ -2,6 +2,10 @@ import os
 import pickle
 from functools import lru_cache
 from typing import Optional
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 # --- NEW IMPORTS FOR GEMINI ---
 import google.generativeai as genai
@@ -22,8 +26,9 @@ templates = Jinja2Templates(directory="templates")
 BOOKS_DIR = "."
 
 # --- CONFIGURE GEMINI ---
-# Replace 'YOUR_API_KEY_HERE' with your actual key
-API_KEY = "AIzaSyD9C_9Fdp4lfy6-hbnKZybu7hQaGSsL3zs" 
+API_KEY = os.getenv("GEMINI_API_KEY")
+if not API_KEY:
+    raise ValueError("GEMINI_API_KEY environment variable is not set. Please create a .env file with your API key.")
 genai.configure(api_key=API_KEY)
 
 # Initialize the model (using Flash for speed/cost efficiency)

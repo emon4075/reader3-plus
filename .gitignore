@@ -9,6 +9,9 @@ wheels/
 # Virtual environments
 .venv
 
+# Environment variables (IMPORTANT: keeps API keys secret)
+.env
+
 # Custom
 *_data/
 *.epub
