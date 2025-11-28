@@ -40,6 +40,8 @@ The following features were added on top of Andrej Karpathy's original project. 
 
 All data (bookmarks, vocabulary, highlights) is saved to localStorage and persists across sessions.
 
+![reader3++](image.png)
+
 ---
 
 ## Usage
